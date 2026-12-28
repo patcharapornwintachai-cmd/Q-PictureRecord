@@ -8,7 +8,7 @@
 <div><label>Inspector</label><select id="inspector"></select></div><div><label>Inspection date/time</label><input id="dt" readonly></div></div>
 <div style="margin-top:14px"><label>Inspection pic. <span class="muted">(สูงสุด 6 รูป)</span></label><div class="photoBtns"><label class="photoBtn">📱 ถ่ายรูป<input id="camera" type="file" accept="image/*" capture="environment"></label><label class="photoBtn">🖼️ เลือกรูป<input id="gallery" type="file" accept="image/*" multiple></label></div><div id="pc" class="muted">0 / 6 รูป</div><div id="preview" class="preview"></div></div>
 <div class="actions"><button class="btn primary" onclick="save()">💾 บันทึกข้อมูล</button><button class="btn gray" onclick="clearForm()">↩️ ล้างข้อมูล</button></div></div></section>
-<section id="history" class="page"><div class="card"><h2>🗂️ History</h2><div class="filters"><div><label>🔎 ค้นหา</label><input id="search" placeholder="Code / Batch / Inspector"></div><div><label>Inspector</label><select id="fins"></select></div><div><label>วันที่เริ่ม</label><input id="start" type="date"></div><div><label>วันที่สิ้นสุด</label><input id="end" type="date"></div></div><div class="actions"><button class="btn gray" onclick="resetF()">Reset</button><button class="btn green" onclick="exportExcel()">📥 Export All / Filter</button></div><div class="muted">ข้อมูลทั้งหมด: <b id="total">0</b> | แสดง: <b id="shown">0</b></div></div><div class="card"><div class="table"><table><thead><tr><th>#</th><th>Code</th><th>Batch</th><th>Inspector</th><th>Date/Time</th><th>Inspection pic.</th><th>ลบ</th></tr></thead><tbody id="tbody"></tbody></table></div></div></section>
+<section id="history" class="page"><div class="card"><h2>🗂️ History</h2><div class="filters"><div><label>🔎 ค้นหา</label><input id="search" placeholder="Code / Batch / Inspector"></div><div><label>Inspector</label><select id="fins"></select></div><div><label>วันที่เริ่ม</label><input id="start" type="date"></div><div><label>วันที่สิ้นสุด</label><input id="end" type="date"></div></div><div class="actions"><button class="btn gray" onclick="resetF()">Reset</button><button class="btn green" onclick="exportPDF()">📄 Export PDF All / Filter</button></div><div class="muted">ข้อมูลทั้งหมด: <b id="total">0</b> | แสดง: <b id="shown">0</b></div></div><div class="card"><div class="table"><table><thead><tr><th>#</th><th>Code</th><th>Batch</th><th>Inspector</th><th>Date/Time</th><th>Inspection pic.</th><th>ลบ</th></tr></thead><tbody id="tbody"></tbody></table></div></div></section>
 <section id="setting" class="page">
 <div class="card"><h2>☁️ GitHub Sync — 0 บาท</h2>
 <div class="notice">ใช้ GitHub เป็นฐานข้อมูลกลาง ไม่ใช้ Firebase / Supabase / Google Sheets<br>ข้อมูล QC และรูปจะถูกเข้ารหัสก่อนส่งขึ้น GitHub</div>
@@ -40,7 +40,7 @@
 <div class="card"><h2>👤 Inspector</h2><div class="actions" style="margin-bottom:10px"><input id="newInspectorName" placeholder="พิมพ์ชื่อ Inspector ใหม่" style="flex:1"><button class="btn green" type="button" onclick="addInspectorInline()">➕ เพิ่ม</button></div><div id="ilist"></div><div class="muted">แก้ไข/ลบเฉพาะรายการสำหรับข้อมูลใหม่ ไม่กระทบข้อมูลที่เคยบันทึก</div></div>
 </section>
 </main><div id="imageModal" class="modal" onclick="closeImage(event)"><div class="box" style="max-width: min(1100px,96vw);width:100%;text-align:center;position:relative;padding:42px 12px 12px"><button type="button" aria-label="ปิดรูปภาพ" onclick="document.getElementById('imageModal').classList.remove('show')" style="position:absolute;right:10px;top:8px;border:0;border-radius:50%;width:34px;height:34px;background:#e5e7eb;font-size:22px;cursor:pointer">×</button><img id="bigImage" alt="ภาพตัวอย่างขนาดใหญ่" style="max-width:100%;max-height:82vh;object-fit:contain;border-radius:10px;cursor:zoom-out" onclick="event.stopPropagation()"></div></div><div id="modal" class="modal"><div class="box"><h3>🔐 ใส่รหัส</h3><input id="pw" type="password" inputmode="numeric"><div class="actions"><button class="btn primary" onclick="verify()">ยืนยัน</button><button class="btn gray" onclick="closeM()">ยกเลิก</button></div></div></div>
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script><script>
+<script>
 const DB='QCPhotoV6Final',R='records',S='settings';let db,recs=[],imgs=[],ins=[],pending=null,action='';
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function dbOpen(){return new Promise((ok,no)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=e=>{let d=e.target.result;if(!d.objectStoreNames.contains(R))d.createObjectStore(R,{keyPath:'id',autoIncrement:true});if(!d.objectStoreNames.contains(S))d.createObjectStore(S,{keyPath:'key'})};r.onsuccess=e=>{db=e.target.result;ok()};r.onerror=()=>no(r.error)})}
@@ -304,58 +304,35 @@ function selectedDeleteGroups(){let keys=new Set([...document.querySelectorAll('
 function updateSelectiveDeleteSummary(){let gs=selectedDeleteGroups(),rs=gs.flatMap(g=>g.records),pics=rs.reduce((n,r)=>n+(r.photos||[]).length,0);if($('selectiveDeleteSummary'))$('selectiveDeleteSummary').textContent=`เลือก ${gs.length} กลุ่ม • ${rs.length} Record • ${pics} รูป`}
 async function deleteSelectedGroups(){let groups=selectedDeleteGroups();if(!groups.length)return alert('กรุณาเลือก Code / Batch หรือเดือนที่ต้องการลบก่อน');let records=groups.flatMap(g=>g.records),ids=records.map(r=>String(r.id)),publicIds=[...new Set(records.flatMap(r=>(r.photos||[]).map(p=>p&&p.public_id).filter(Boolean).map(String)))],photoCount=records.reduce((n,r)=>n+(r.photos||[]).length,0),missing=photoCount-publicIds.length;let list=groups.slice(0,12).map(g=>`${g.label} (${g.records.length} Record)`).join('\n'),more=groups.length>12?`\n... อีก ${groups.length-12} กลุ่ม`:'';if(!confirm(`⚠️ ยืนยันลบ ${groups.length} กลุ่ม รวม ${records.length} Record และ ${photoCount} รูป?\n\n${list}${more}\n\nระบบจะลบ Record ออกจาก History และส่งรูป ${publicIds.length} รูปเข้าคิวลบ Cloudinary\n\nการลบไม่สามารถย้อนกลับได้`))return;if(!confirm('ยืนยันครั้งสุดท้ายว่าต้องการลบข้อมูลและรูปทั้งหมดในรายการที่เลือกใช่หรือไม่?'))return;try{if(publicIds.length){await queueCloudinaryDeletes(publicIds)}let ds=await setting('deletedIds',[]);let set=new Set((ds||[]).map(String));for(const id of ids)if(!set.has(id)){ds.push(id);set.add(id)}await put(S,{key:'deletedIds',value:ds,updatedAt:Date.now()});for(const r of records)await remove(R,r.id);recs=await all(R);renderHistory();renderTable();renderRetention();renderSelectiveDelete();await pushCloud();alert(`✅ ลบข้อมูล ${records.length} Record และ ${photoCount} รูปออกจาก Q-Snap แล้ว\n${publicIds.length?`🖼️ ส่ง ${publicIds.length} public_id เข้าคิวลบ Cloudinary แล้ว`:'ไม่พบ public_id สำหรับส่งลบ Cloudinary'}${missing?`\n⚠️ ${missing} รูปไม่มี public_id จึงส่งคำสั่งลบไม่ได้`:''}\n\nตรวจ GitHub Actions เพื่อยืนยันการลบรูปใน Cloudinary`)}catch(e){alert('❌ ดำเนินการลบ/Sync ไม่สำเร็จ\n'+e.message+'\n\nหากส่งคิว Cloudinary สำเร็จแล้ว แต่ Sync ข้อมูลไม่สำเร็จ กรุณาตรวจ GitHub ก่อนดำเนินการซ้ำ')}}
 async function reviewRetention(){let {due}=retentionInfo();if(!due.length)return alert('ตอนนี้ยังไม่มีข้อมูลที่ครบกำหนดลบ 3 เดือน');let list=due.slice(0,20).map(r=>`${r.code} / ${r.batch} / ${r.inspector} / ${new Date(r.inspectionDateTime||r.updatedAt).toLocaleDateString('th-TH')}`).join('\n');let more=due.length>20?'\n... และอีก '+(due.length-20)+' รายการ':'';if(!confirm('⚠️ พบข้อมูลครบกำหนดลบ 3 เดือน '+due.length+' รายการ\n\n'+list+more+'\n\nข้อมูลที่ลบจะไม่แสดงใน History อีก\n\nยืนยันลบข้อมูลที่ครบกำหนดทั้งหมดหรือไม่?'))return;let deletePics=due.flatMap(r=>(r.photos||[]).map(p=>p.public_id).filter(Boolean));try{let ids=due.map(r=>String(r.id));for(let r of due)await remove(R,r.id);recs=await all(R);let ds=await setting('deletedIds',[]);let existing=new Set((ds||[]).map(String));for(let id of ids)if(!existing.has(id)){ds.push(id);existing.add(id)}await put(S,{key:'deletedIds',value:ds,updatedAt:Date.now()});renderHistory();renderTable();renderRetention();try{await pushCloud();let qok=await syncCloudinaryDeletes(deletePics);alert(qok?'✅ ลบข้อมูลครบ 3 เดือนเรียบร้อย และส่งคำสั่งลบรูป Cloudinary แล้ว':'✅ ลบข้อมูลครบ 3 เดือนแล้ว แต่คิวลบรูป Cloudinary ยังไม่ถูกส่ง')}catch(e){alert('ลบข้อมูลในเครื่องแล้ว แต่ Sync GitHub ไม่สำเร็จ\n'+e.message)}}catch(e){alert('❌ ลบข้อมูลไม่สำเร็จ\n'+e.message)}}
-async function exportExcel(){
-  const btn=document.querySelector('#history button[onclick="exportExcel()"]');
+async function exportPDF(){
+  const btn=document.querySelector('#history button[onclick="exportPDF()"]');
   if(btn&&btn.disabled)return;
   const oldText=btn?btn.textContent:'';
-  if(btn){btn.disabled=true;btn.textContent='⏳ กำลังสร้าง Excel...';}
+  // Open synchronously from the click handler so the browser does not block the print window.
+  const win=window.open('','_blank');
+  if(!win){alert('เบราว์เซอร์บล็อกหน้าต่าง PDF กรุณาอนุญาต Pop-up สำหรับเว็บไซต์ Q-Snap แล้วลองอีกครั้ง');return;}
+  if(btn){btn.disabled=true;btn.textContent='⏳ กำลังเตรียม PDF...';}
   try{
-    if(!window.ExcelJS)throw new Error('โหลด ExcelJS ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วรีเฟรชหน้าเว็บ');
     const a=filtered();
-    if(!a.length){alert('ไม่มีข้อมูลสำหรับ Export ตามเงื่อนไขที่เลือก');return;}
-    const w=new ExcelJS.Workbook();
-    w.creator='Q-Snap'; w.created=new Date();
-    const s=w.addWorksheet('QC Records');
-    s.columns=[{header:'No.',key:'n',width:7},{header:'Code',key:'c',width:20},{header:'Batch',key:'b',width:18},{header:'Inspector',key:'i',width:20},{header:'Inspection Date/Time',key:'d',width:24},{header:'Photo 1',width:18},{header:'Photo 2',width:18},{header:'Photo 3',width:18},{header:'Photo 4',width:18},{header:'Photo 5',width:18},{header:'Photo 6',width:18}];
-    s.getRow(1).font={bold:true}; s.views=[{state:'frozen',ySplit:1}];
-    let skipped=0,processed=0;
-    for(let k=0;k<a.length;k++){
-      const r=a[k]||{};
-      const row=s.addRow({n:k+1,c:r.code||'',b:r.batch||'',i:r.inspector||'',d:r.inspectionDateTime?new Date(r.inspectionDateTime).toLocaleString('th-TH'):''});
-      row.height=95;
-      const photos=Array.isArray(r.photos)?r.photos.slice(0,6):[];
-      for(let j=0;j<photos.length;j++){
-        const ph=photos[j];
-        try{
-          const buf=await imageBufferFromPhoto(ph);
-          let ext=String(ph.format||((ph.type||'').includes('png')?'png':'jpeg')).toLowerCase();
-          if(ext==='jpg')ext='jpeg';
-          if(!['jpeg','png','gif'].includes(ext))ext='jpeg';
-          const imageId=w.addImage({buffer:buf,extension:ext});
-          s.addImage(imageId,{tl:{col:5+j,row:row.number-1},ext:{width:82,height:82}});
-        }catch(err){
-          skipped++; row.getCell(6+j).value='รูปโหลดไม่ได้';
-          console.warn('Q-Snap export image failed',k,j,err);
-        }
-      }
-      processed++;
-      if(btn)btn.textContent=`⏳ กำลังสร้าง Excel ${processed}/${a.length}`;
-    }
-    const out=await w.xlsx.writeBuffer();
-    if(!out||!out.byteLength)throw new Error('สร้างไฟล์ Excel ไม่สำเร็จ ไฟล์ว่าง');
-    const blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-    const url=URL.createObjectURL(blob);
-    const link=document.createElement('a');
-    link.href=url; link.download=`Q-Snap_Photo_Record_${a.length===recs.length?'ALL':'FILTERED'}_${new Date().toISOString().slice(0,10)}.xlsx`;
-    link.style.display='none'; document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),10000);
-    alert(skipped?`สร้างไฟล์ Excel แล้ว แต่มีรูป ${skipped} รูปที่อ่านไม่ได้ จึงแสดงข้อความ “รูปโหลดไม่ได้” ในช่องนั้น`:'✅ Export Excel สำเร็จ พร้อมรูปภาพที่ระบบอ่านได้');
-  }catch(e){
-    console.error('Q-Snap export failed:',e);
-    alert('❌ Export ไม่สำเร็จ\n\n'+(e&&e.message?e.message:String(e))+'\n\nหากยังไม่ได้ ให้เปิดหน้าเว็บใหม่แล้วลองอีกครั้ง');
-  }finally{
-    if(btn){btn.disabled=false;btn.textContent=oldText||'📥 Export All / Filter';}
-  }
+    if(!a.length){win.close();alert('ไม่มีข้อมูลสำหรับ Export ตามเงื่อนไขที่เลือก');return;}
+    const rows=a.map((r,k)=>{
+      const date=r.inspectionDateTime?new Date(r.inspectionDateTime).toLocaleString('th-TH'):'-';
+      const photos=(Array.isArray(r.photos)?r.photos.slice(0,6):[]).map((ph,j)=>{
+        const src=cloudPhotoUrl(ph);
+        return src?`<figure><img src="${esc(src)}" alt="Inspection photo ${j+1}"><figcaption>Photo ${j+1}</figcaption></figure>`:'';
+      }).join('');
+      return `<article class="record"><h2>Record ${k+1}</h2><table class="meta"><tr><th>Code</th><td>${esc(r.code||'-')}</td><th>Batch</th><td>${esc(r.batch||'-')}</td></tr><tr><th>Inspector</th><td>${esc(r.inspector||'-')}</td><th>Date / Time</th><td>${esc(date)}</td></tr></table><h3>Inspection Pictures</h3><div class="photos">${photos||'<p>No photos</p>'}</div></article>`;
+    }).join('');
+    const search=$('search').value.trim(),inspector=$('fins').value,startDate=$('start').value,endDate=$('end').value;
+    const filterText=[search?`Search: ${search}`:'',inspector?`Inspector: ${inspector}`:'',startDate?`From: ${startDate}`:'',endDate?`To: ${endDate}`:''].filter(Boolean).join(' | ')||'All records';
+    win.document.open();
+    win.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>Q-Snap Photo Record</title><style>
+      *{box-sizing:border-box}body{font-family:Arial,'Noto Sans Thai',sans-serif;color:#172033;margin:22px;font-size:12px}header{border-bottom:2px solid #2563eb;padding-bottom:10px;margin-bottom:16px}h1{font-size:21px;margin:0 0 5px;color:#1d4ed8}header p{margin:3px 0;color:#475467}.record{page-break-inside:avoid;border:1px solid #d0d5dd;border-radius:8px;padding:12px;margin:0 0 14px}h2{font-size:15px;margin:0 0 9px;color:#1d4ed8}h3{font-size:12px;margin:12px 0 7px}.meta{width:100%;border-collapse:collapse}.meta th,.meta td{border:1px solid #d0d5dd;padding:7px;text-align:left}.meta th{background:#f2f4f7;width:13%}.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}figure{margin:0;border:1px solid #e4e7ec;padding:5px;border-radius:5px;break-inside:avoid}figure img{width:100%;height:175px;object-fit:contain;display:block}figcaption{text-align:center;color:#667085;font-size:10px;margin-top:3px}.foot{color:#667085;font-size:10px;margin-top:18px}@page{size:A4;margin:12mm}@media print{body{margin:0}.record{break-inside:avoid}}
+      </style></head><body><header><h1>📸 Q-Snap • Quality Photo Record</h1><p>Export: ${esc(filterText)}</p><p>Total records: ${a.length} | Generated: ${esc(new Date().toLocaleString('th-TH'))}</p></header>${rows}<p class="foot">Generated by Q-Snap • Quality Photo Record</p><script>window.onload=()=>{const imgs=[...document.images];Promise.all(imgs.map(im=>im.complete?Promise.resolve():new Promise(resolve=>{im.onload=resolve;im.onerror=resolve}))).then(()=>setTimeout(()=>window.print(),500))};<\/script></body></html>`);
+    win.document.close();
+    if(btn)btn.textContent='📄 เปิดหน้าต่างพิมพ์ PDF';
+  }catch(e){win.close();console.error('Q-Snap PDF export failed:',e);alert('❌ เตรียม PDF ไม่สำเร็จ\n\n'+(e&&e.message?e.message:String(e)));}
+  finally{if(btn){btn.disabled=false;btn.textContent=oldText||'📄 Export PDF All / Filter';}}
 }
 
 async function setPw(){
